@@ -1,0 +1,24 @@
+[
+  {
+    "id": 2,
+    "title": "Notebook",
+    "description": "Lenovo",
+    "code": "NB001",
+    "price": 1000,
+    "status": true,
+    "stock": 10,
+    "category": "Tecnologia",
+    "thumbnails": []
+  },
+  {
+    "id": 3,
+    "title": "Notebook",
+    "description": "HP",
+    "code": "NB002",
+    "price": 1500,
+    "status": true,
+    "stock": 10,
+    "category": "Tecnologia",
+    "thumbnails": []
+  }
+]
