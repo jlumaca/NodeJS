@@ -1,0 +1,57 @@
+<h1>Mi Carrito</h1>
+
+<hr>
+
+{{#if cart.products.length}}
+
+    {{#each cart.products}}
+        <button id="clearCart">
+        Vaciar carrito
+    </button>
+
+        <div style="border:1px solid #ccc; padding:15px; margin-bottom:15px;">
+
+            <h2>{{this.product.title}}</h2>
+
+            <p><strong>Descripción:</strong> {{this.product.description}}</p>
+
+            <p><strong>Precio:</strong> ${{this.product.price}}</p>
+
+            <p><strong>Categoría:</strong> {{this.product.category}}</p>
+
+            <p><strong>Cantidad:</strong> {{this.quantity}}</p>
+
+            <button
+                class="deleteProduct"
+                data-product="{{this.product._id}}">
+                Eliminar
+            </button>
+
+        </div>
+
+        <div style="border:1px solid #ccc; padding:15px; margin-bottom:15px;">
+
+            <h2>{{this.product.title}}</h2>
+
+            <p><strong>Descripción:</strong> {{this.product.description}}</p>
+
+            <p><strong>Precio:</strong> ${{this.product.price}}</p>
+
+            <p><strong>Categoría:</strong> {{this.product.category}}</p>
+
+            <p><strong>Cantidad:</strong> {{this.quantity}}</p>
+
+        </div>
+
+    {{/each}}
+
+{{else}}
+
+    <h3>El carrito está vacío.</h3>
+
+{{/if}}
+
+<hr>
+
+<a href="/products">← Volver a productos</a>
+<script src="/js/cart.js"></script>

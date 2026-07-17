@@ -1,0 +1,29 @@
+<h1>Listado de Productos</h1>
+
+<button id="viewCart">
+    🛒 Ver carrito
+</button>
+
+<hr>
+<hr>
+
+{{#each products}}
+
+<div style="border:1px solid gray;padding:15px;margin-bottom:15px;">
+
+    <h2>{{this.title}}</h2>
+
+    <p><strong>Precio:</strong> ${{this.price}}</p>
+
+    <p><strong>Categoría:</strong> {{this.category}}</p>
+
+    <p><strong>Stock:</strong> {{this.stock}}</p>
+
+    <a href="/products/{{this._id}}">
+        Ver detalles
+    </a>
+
+</div>
+
+{{/each}}
+<script src="/js/cartButton.js"></script>
