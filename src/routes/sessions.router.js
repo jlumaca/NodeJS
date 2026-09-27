@@ -1,9 +1,95 @@
 import { Router } from "express";
+import UserDTO from "../dto/UserDTO.js";
 import passport from "passport";
 import jwt from "jsonwebtoken";
 import { authorize } from "../middlewares/authorization.middleware.js";
+import PasswordRecoveryService from "../services/passwordRecovery.service.js";
 
 const router = Router();
+const passwordRecoveryService =
+    new PasswordRecoveryService();
+
+
+router.post(
+    "/forgot-password",
+    async (req, res) => {
+
+        try {
+
+            const { email } = req.body;
+
+            if (!email) {
+                return res.status(400).json({
+                    status: "error",
+                    message: "El email es obligatorio"
+                });
+            }
+
+            await passwordRecoveryService
+                .sendRecoveryEmail(email);
+
+            res.json({
+                status: "success",
+                message:
+                    "Si el email está registrado, recibirás un enlace de recuperación"
+            });
+
+        } catch (error) {
+
+            console.error(error);
+
+            res.status(500).json({
+                status: "error",
+                message:
+                    "No se pudo procesar la solicitud de recuperación"
+            });
+        }
+    }
+);
+
+router.post(
+    "/reset-password",
+    async (req, res) => {
+
+        try {
+
+            const {
+                token,
+                password
+            } = req.body;
+
+            if (!token || !password) {
+
+                return res.status(400).json({
+                    status: "error",
+                    message:
+                        "Token y contraseña son obligatorios"
+                });
+
+            }
+
+            await passwordRecoveryService.resetPassword(
+                token,
+                password
+            );
+
+            res.json({
+                status: "success",
+                message:
+                    "Contraseña actualizada correctamente"
+            });
+
+        } catch (error) {
+
+            res.status(400).json({
+                status: "error",
+                message: error.message
+            });
+
+        }
+
+    }
+);
 
 router.post(
     "/login",
@@ -58,14 +144,11 @@ router.get(
 
         try {
 
-            const user = req.user.toObject();
-
-            // Nunca devolver la contraseña
-            delete user.password;
+            const userDTO = new UserDTO(req.user);
 
             res.json({
                 status: "success",
-                payload: user
+                payload: userDTO
             });
 
         } catch (error) {

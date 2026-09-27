@@ -1,18 +1,25 @@
 import { Router } from "express";
-import User from "../models/User.js";
+import UserRepository from "../repositories/UserRepository.js";
 import bcrypt from "bcrypt";
 import Cart from "../models/Cart.js";
 
 const router = Router();
+const userRepository = new UserRepository();
 
 // GET /api/users
 router.get("/", async (req, res) => {
     try {
-        const users = await User.find().select("-password");
+        const users = await userRepository.getUsers();
+
+        const safeUsers = users.map(user => {
+            const userObject = user.toObject();
+            delete userObject.password;
+            return userObject;
+        });
 
         res.json({
             status: "success",
-            payload: users
+            payload: safeUsers
         });
     } catch (error) {
         console.error(error);
@@ -30,7 +37,7 @@ router.get("/:uid", async (req, res) => {
     try {
         const { uid } = req.params;
 
-        const user = await User.findById(uid).select("-password");
+        const user = await userRepository.getUserById(uid);
 
         if (!user) {
             return res.status(404).json({
@@ -39,9 +46,12 @@ router.get("/:uid", async (req, res) => {
             });
         }
 
+        const userResponse = user.toObject();
+        delete userResponse.password;
+
         res.json({
             status: "success",
-            payload: user
+            payload: userResponse
         });
     } catch (error) {
         console.error(error);
@@ -62,12 +72,11 @@ router.post("/", async (req, res) => {
             last_name,
             email,
             age,
-            password,
-            role
+            password
         } = req.body;
 
         // Verificar si el email ya existe
-        const existingUser = await User.findOne({ email });
+        const existingUser = await userRepository.getUserByEmail(email);
 
         if (existingUser) {
             return res.status(400).json({
@@ -88,14 +97,14 @@ router.post("/", async (req, res) => {
         });
 
         // Crear usuario
-        const user = await User.create({
+        const user = await userRepository.createUser({
             first_name,
             last_name,
             email,
             age,
             password: hashedPassword,
             cart: cart._id,
-            role: role || "user"
+            role: "user"
         });
 
         // No devolver la contraseña
@@ -123,7 +132,38 @@ router.put("/:uid", async (req, res) => {
     try {
         const { uid } = req.params;
 
-        const updateData = { ...req.body };
+        const {
+            first_name,
+            last_name,
+            email,
+            age,
+            password
+        } = req.body;
+
+        const updateData = {};
+
+        if (first_name !== undefined) {
+            updateData.first_name = first_name;
+        }
+
+        if (last_name !== undefined) {
+            updateData.last_name = last_name;
+        }
+
+        if (email !== undefined) {
+            updateData.email = email;
+        }
+
+        if (age !== undefined) {
+            updateData.age = age;
+        }
+
+        if (password !== undefined) {
+            updateData.password = bcrypt.hashSync(
+                password,
+                bcrypt.genSaltSync(10)
+            );
+        }
 
         // Si se modifica la contraseña,
         // debemos volver a encriptarla.
@@ -134,14 +174,10 @@ router.put("/:uid", async (req, res) => {
             );
         }
 
-        const user = await User.findByIdAndUpdate(
+        const user = await userRepository.updateUser(
             uid,
-            updateData,
-            {
-                new: true,
-                runValidators: true
-            }
-        ).select("-password");
+            updateData
+        );
 
         if (!user) {
             return res.status(404).json({
@@ -150,9 +186,12 @@ router.put("/:uid", async (req, res) => {
             });
         }
 
+        const userResponse = user.toObject();
+        delete userResponse.password;
+
         res.json({
             status: "success",
-            payload: user
+            payload: userResponse
         });
 
     } catch (error) {
@@ -171,7 +210,7 @@ router.delete("/:uid", async (req, res) => {
     try {
         const { uid } = req.params;
 
-        const user = await User.findByIdAndDelete(uid);
+        const user = await userRepository.deleteUser(uid);
 
         if (!user) {
             return res.status(404).json({

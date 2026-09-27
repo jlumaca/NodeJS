@@ -3,8 +3,8 @@ import { Strategy as LocalStrategy } from "passport-local";
 import { Strategy as JWTStrategy, ExtractJwt } from "passport-jwt";
 import bcrypt from "bcrypt";
 
-import User from "../models/User.js";
-
+import UserRepository from "../repositories/UserRepository.js";
+const userRepository = new UserRepository();
 const passportConfig = () => {
 
     // Estrategia LOCAL
@@ -19,7 +19,7 @@ const passportConfig = () => {
 
                 try {
 
-                    const user = await User.findOne({ email });
+                    const user = await userRepository.getUserByEmail(email);
 
                     if (!user) {
                         return done(null, false, {
@@ -64,7 +64,7 @@ const passportConfig = () => {
 
                 try {
 
-                    const user = await User.findById(jwtPayload.id);
+                    const user = await userRepository.getUserById(jwtPayload.id);
 
                     if (!user) {
                         return done(null, false);

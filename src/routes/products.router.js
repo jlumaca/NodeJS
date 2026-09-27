@@ -1,7 +1,12 @@
 import { Router } from "express";
-import Product from "../models/Product.js";
+import passport from "passport";
+
+import ProductRepository from "../repositories/ProductRepository.js";
+import { authorize } from "../middlewares/authorization.middleware.js";
 
 const router = Router();
+
+const productRepository = new ProductRepository();
 
 /*
 GET /api/products
@@ -68,7 +73,7 @@ router.get("/", async (req, res) => {
 
         }
 
-        const result = await Product.paginate(
+        const result = await productRepository.getProducts(
             filter,
             options
         );
@@ -120,7 +125,7 @@ router.get("/:pid", async (req, res) => {
 
     try {
 
-        const product = await Product.findById(
+        const product = await productRepository.getProductById(
             req.params.pid
         );
 
@@ -148,82 +153,97 @@ router.get("/:pid", async (req, res) => {
 
 });
 
-router.post("/", async (req, res) => {
+router.post(
+    "/",
+    passport.authenticate("current", { session: false }),
+    authorize("admin"),
+    async (req, res) => {
 
-    try {
+        try {
 
-        const product =
-            await Product.create(req.body);
+            const product =
+                await productRepository.createProduct(req.body);
 
-        res.status(201).json(product);
+            res.status(201).json(product);
 
-    } catch (error) {
+        } catch (error) {
 
-        res.status(400).json({
+            res.status(400).json({
+                error: error.message
+            });
 
-            error: error.message
-
-        });
-
-    }
-
-});
-
-
-router.put("/:pid", async (req, res) => {
-
-    try {
-
-        const product =
-            await Product.findByIdAndUpdate(
-
-                req.params.pid,
-
-                req.body,
-
-                { new: true }
-
-            );
-
-        res.json(product);
-
-    } catch (error) {
-
-        res.status(400).json({
-
-            error: error.message
-
-        });
+        }
 
     }
+);
 
-});
 
+router.put(
+    "/:pid",
+    passport.authenticate("current", { session: false }),
+    authorize("admin"),
+    async (req, res) => {
 
-router.delete("/:pid", async (req, res) => {
+        try {
 
-    try {
+            const product =
+                await productRepository.updateProduct(
+                    req.params.pid,
+                    req.body
+                );
 
-        await Product.findByIdAndDelete(
-            req.params.pid
-        );
+            if (!product) {
+                return res.status(404).json({
+                    error: "Producto no encontrado"
+                });
+            }
 
-        res.json({
+            res.json(product);
 
-            message: "Producto eliminado"
+        } catch (error) {
 
-        });
+            res.status(400).json({
+                error: error.message
+            });
 
-    } catch {
-
-        res.status(400).json({
-
-            error: "ID inválido"
-
-        });
+        }
 
     }
+);
 
-});
+
+router.delete(
+    "/:pid",
+    passport.authenticate("current", { session: false }),
+    authorize("admin"),
+    async (req, res) => {
+
+        try {
+
+            const product =
+                await productRepository.deleteProduct(
+                    req.params.pid
+                );
+
+            if (!product) {
+                return res.status(404).json({
+                    error: "Producto no encontrado"
+                });
+            }
+
+            res.json({
+                message: "Producto eliminado"
+            });
+
+        } catch (error) {
+
+            res.status(400).json({
+                error: error.message
+            });
+
+        }
+
+    }
+);
 
 export default router;

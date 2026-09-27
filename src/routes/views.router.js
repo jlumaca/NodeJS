@@ -174,4 +174,19 @@ router.get("/test", (req, res) => {
     res.send("Funciona");
 });
 
+router.get("/reset-password", (req, res) => {
+
+    const { token } = req.query;
+
+    if (!token) {
+        return res.status(400).send(
+            "Token de recuperación no proporcionado"
+        );
+    }
+
+    res.render("resetPassword", {
+        token
+    });
+});
+
 export default router;
