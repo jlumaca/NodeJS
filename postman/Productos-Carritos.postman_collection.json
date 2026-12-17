@@ -1,0 +1,421 @@
+{
+  "info": {
+    "name": "Productos y carritos · Demo local",
+    "description": "Iniciá npm run demo y ejecutá la colección completa y en orden con el Runner. Mantené las cookies automáticas activadas. No requiere usuario ni variables de entorno. Cada corrida crea un carrito de invitado nuevo y lo deja vacío. Los identificadores son locales a la corrida y solo se acepta un carrito creado con HTTP 201.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8080",
+      "type": "string"
+    }
+  ],
+  "auth": {
+    "type": "noauth"
+  },
+  "item": [
+    {
+      "name": "01 · Filtrar cascos y guardar dos productos",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/products?query=Cascos&sort=asc&limit=2&page=1"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Las variables locales prevalecen sobre valores de otras corridas o entornos.",
+              "for (const name of ['demoPidA', 'demoPidB', 'demoCid', 'demoNextUrl']) {",
+              "    pm.collectionVariables.unset(name);",
+              "    pm.variables.set(name, name === 'demoNextUrl' ? '/api/products/pendiente' : 'sin-inicializar');",
+              "}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const responsePage = pm.response.json();",
+              "pm.test('Dos cascos ordenados por precio ascendente', () => {",
+              "    pm.expect(responsePage.status).to.equal('success');",
+              "    pm.expect(responsePage.payload.map(p => p.category)).to.eql(['Cascos', 'Cascos']);",
+              "    pm.expect(responsePage.payload.map(p => p.price)).to.eql([2490, 4290]);",
+              "    const [a, b] = responsePage.payload;",
+              "    pm.expect(a._id).to.match(/^[a-f0-9]{24}$/);",
+              "    pm.expect(b._id).to.match(/^[a-f0-9]{24}$/);",
+              "    pm.expect(a._id).not.to.equal(b._id);",
+              "    pm.variables.set('demoPidA', a._id);",
+              "    pm.variables.set('demoPidB', b._id);",
+              "});",
+              "pm.test('Primera página sin enlace anterior y con enlace siguiente filtrado', () => {",
+              "    pm.expect(responsePage.page).to.equal(1);",
+              "    pm.expect(responsePage.totalPages).to.equal(2);",
+              "    pm.expect(responsePage.hasPrevPage).to.equal(false);",
+              "    pm.expect(responsePage.prevPage).to.equal(null);",
+              "    pm.expect(responsePage.prevLink).to.equal(null);",
+              "    pm.expect(responsePage.hasNextPage).to.equal(true);",
+              "    pm.expect(responsePage.nextPage).to.equal(2);",
+              "    const link = responsePage.nextLink;",
+              "    pm.expect(link).to.match(/^\\/api\\/products\\?/);",
+              "    pm.expect(link.split('?')[1].split('&').sort()).to.eql(['limit=2', 'page=2', 'query=Cascos', 'sort=asc']);",
+              "    pm.variables.set('demoNextUrl', link);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "02 · Seguir el enlace a la segunda página",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}{{demoNextUrl}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const responsePage = pm.response.json();",
+              "pm.test('Solo queda el casco modular y el enlace anterior conserva el filtro', () => {",
+              "    pm.expect(responsePage.status).to.equal('success');",
+              "    pm.expect(responsePage.page).to.equal(2);",
+              "    pm.expect(responsePage.totalPages).to.equal(2);",
+              "    pm.expect(responsePage.payload).to.have.lengthOf(1);",
+              "    pm.expect(responsePage.payload[0]).to.include({ category: 'Cascos', title: 'Casco modular', price: 5190 });",
+              "    pm.expect(responsePage.hasPrevPage).to.equal(true);",
+              "    pm.expect(responsePage.prevPage).to.equal(1);",
+              "    pm.expect(responsePage.hasNextPage).to.equal(false);",
+              "    pm.expect(responsePage.nextPage).to.equal(null);",
+              "    pm.expect(responsePage.nextLink).to.equal(null);",
+              "    const link = responsePage.prevLink;",
+              "    pm.expect(link).to.match(/^\\/api\\/products\\?/);",
+              "    pm.expect(link.split('?')[1].split('&').sort()).to.eql(['limit=2', 'page=1', 'query=Cascos', 'sort=asc']);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "03 · Crear un carrito de invitado",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/api/carts"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set('demoCid', 'sin-inicializar');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test('Usar únicamente el carrito nuevo de esta corrida', () => {",
+              "    pm.expect(pm.response.code).to.equal(201);",
+              "    const cart = pm.response.json();",
+              "    pm.expect(cart.products).to.eql([]);",
+              "    pm.expect(cart._id).to.match(/^[a-f0-9]{24}$/);",
+              "    pm.expect(pm.response.headers.get('Set-Cookie')).to.match(/^guestId=/);",
+              "    pm.variables.set('demoCid', cart._id);",
+              "});",
+              "if (!/^[a-f0-9]{24}$/.test(pm.variables.get('demoCid'))) {",
+              "    pm.execution.setNextRequest(null);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "04 · Agregar el casco abierto",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/api/carts/{{demoCid}}/product/{{demoPidA}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test('Una unidad del primer casco', () => {",
+              "    const cart = pm.response.json();",
+              "    pm.expect(cart._id).to.equal(pm.variables.get('demoCid'));",
+              "    const lines = cart.products.map(item => [item.product, item.quantity]);",
+              "    pm.expect(lines).to.eql([[pm.variables.get('demoPidA'), 1]]);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "05 · Repetir el mismo producto",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/api/carts/{{demoCid}}/product/{{demoPidA}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test('Una sola línea con dos unidades', () => {",
+              "    const cart = pm.response.json();",
+              "    pm.expect(cart._id).to.equal(pm.variables.get('demoCid'));",
+              "    const lines = cart.products.map(item => [item.product, item.quantity]);",
+              "    pm.expect(lines).to.eql([[pm.variables.get('demoPidA'), 2]]);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "06 · Consultar el carrito con populate",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/carts/{{demoCid}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test('El producto incluye detalles y conserva la cantidad', () => {",
+              "    const cart = pm.response.json();",
+              "    pm.expect(cart._id).to.equal(pm.variables.get('demoCid'));",
+              "    pm.expect(cart.products).to.have.lengthOf(1);",
+              "    const line = cart.products[0];",
+              "    pm.expect(line.quantity).to.equal(2);",
+              "    pm.expect(line.product).to.include({ _id: pm.variables.get('demoPidA'), title: 'Casco abierto', category: 'Cascos', price: 2490 });",
+              "    pm.expect(line.product.description).to.be.a('string').and.not.empty;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "07 · Reemplazar el arreglo de productos",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/carts/{{demoCid}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"products\": [\n    {\n      \"product\": \"{{demoPidA}}\",\n      \"quantity\": 1\n    },\n    {\n      \"product\": \"{{demoPidB}}\",\n      \"quantity\": 3\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test('Se guardó exactamente el arreglo enviado', () => {",
+              "    const cart = pm.response.json();",
+              "    pm.expect(cart._id).to.equal(pm.variables.get('demoCid'));",
+              "    const lines = cart.products.map(item => [item.product, item.quantity]);",
+              "    pm.expect(lines).to.eql([[pm.variables.get('demoPidA'), 1], [pm.variables.get('demoPidB'), 3]]);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "08 · Modificar solo la cantidad del casco abierto",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/carts/{{demoCid}}/products/{{demoPidA}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"quantity\": 2\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test('Cambia la primera cantidad y se conserva la segunda', () => {",
+              "    const cart = pm.response.json();",
+              "    pm.expect(cart._id).to.equal(pm.variables.get('demoCid'));",
+              "    const lines = cart.products.map(item => [item.product, item.quantity]);",
+              "    pm.expect(lines).to.eql([[pm.variables.get('demoPidA'), 2], [pm.variables.get('demoPidB'), 3]]);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "09 · Quitar el casco abierto",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{baseUrl}}/api/carts/{{demoCid}}/products/{{demoPidA}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test('Solo queda el casco integral', () => {",
+              "    const cart = pm.response.json();",
+              "    pm.expect(cart._id).to.equal(pm.variables.get('demoCid'));",
+              "    const lines = cart.products.map(item => [item.product, item.quantity]);",
+              "    pm.expect(lines).to.eql([[pm.variables.get('demoPidB'), 3]]);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "10 · Ver el contenido del carrito en HTML",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/carts/{{demoCid}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test('La vista muestra solo las tres unidades del casco integral', () => {",
+              "    pm.expect(pm.response.headers.get('Content-Type')).to.include('text/html');",
+              "    const html = pm.response.text();",
+              "    pm.expect(html).to.include('Casco integral');",
+              "    pm.expect(html).not.to.include('Casco abierto');",
+              "    pm.expect(html).not.to.include('Casco modular');",
+              "    pm.expect(html).to.include('name=\"quantity\" value=\"3\"');",
+              "    pm.expect(html.match(/class=\"cart-row\"/g)).to.have.lengthOf(1);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "11 · Vaciar el carrito",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{baseUrl}}/api/carts/{{demoCid}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test('El carrito permanece y no contiene productos', () => {",
+              "    const cart = pm.response.json();",
+              "    pm.expect(cart._id).to.equal(pm.variables.get('demoCid'));",
+              "    const lines = cart.products.map(item => [item.product, item.quantity]);",
+              "    pm.expect(lines).to.eql([]);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "12 · Comprobar el resultado guardado",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/carts/{{demoCid}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test('El mismo carrito continúa vacío tras una nueva consulta', () => {",
+              "    const cart = pm.response.json();",
+              "    pm.expect(cart._id).to.equal(pm.variables.get('demoCid'));",
+              "    const lines = cart.products.map(item => [item.product, item.quantity]);",
+              "    pm.expect(lines).to.eql([]);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    }
+  ]
+}

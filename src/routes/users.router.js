@@ -1,4 +1,6 @@
 import { Router } from "express";
+import passport from "passport";
+import { authorize } from "../middlewares/authorization.middleware.js";
 import UserRepository from "../repositories/UserRepository.js";
 import bcrypt from "bcrypt";
 import Cart from "../models/Cart.js";
@@ -6,8 +8,16 @@ import Cart from "../models/Cart.js";
 const router = Router();
 const userRepository = new UserRepository();
 
+const authenticated = passport.authenticate("current", { session: false });
+
+// La cuenta da acceso al carrito asignado y a la compra.
+function ownerOrAdmin(req, res, next) {
+    if (req.user.role === "admin" || req.user._id.equals(req.params.uid)) return next();
+    return res.status(403).json({ status: "error", message: "Acceso denegado" });
+}
+
 // GET /api/users
-router.get("/", async (req, res) => {
+router.get("/", authenticated, authorize("admin"), async (req, res) => {
     try {
         const users = await userRepository.getUsers();
 
@@ -22,7 +32,6 @@ router.get("/", async (req, res) => {
             payload: safeUsers
         });
     } catch (error) {
-        console.error(error);
 
         res.status(500).json({
             status: "error",
@@ -33,7 +42,7 @@ router.get("/", async (req, res) => {
 
 
 // GET /api/users/:uid
-router.get("/:uid", async (req, res) => {
+router.get("/:uid", authenticated, ownerOrAdmin, async (req, res) => {
     try {
         const { uid } = req.params;
 
@@ -54,7 +63,6 @@ router.get("/:uid", async (req, res) => {
             payload: userResponse
         });
     } catch (error) {
-        console.error(error);
 
         res.status(500).json({
             status: "error",
@@ -117,7 +125,6 @@ router.post("/", async (req, res) => {
         });
 
     } catch (error) {
-        console.error(error);
 
         res.status(500).json({
             status: "error",
@@ -128,7 +135,7 @@ router.post("/", async (req, res) => {
 
 
 // PUT /api/users/:uid
-router.put("/:uid", async (req, res) => {
+router.put("/:uid", authenticated, ownerOrAdmin, async (req, res) => {
     try {
         const { uid } = req.params;
 
@@ -165,15 +172,6 @@ router.put("/:uid", async (req, res) => {
             );
         }
 
-        // Si se modifica la contraseña,
-        // debemos volver a encriptarla.
-        if (updateData.password) {
-            updateData.password = bcrypt.hashSync(
-                updateData.password,
-                bcrypt.genSaltSync(10)
-            );
-        }
-
         const user = await userRepository.updateUser(
             uid,
             updateData
@@ -195,7 +193,6 @@ router.put("/:uid", async (req, res) => {
         });
 
     } catch (error) {
-        console.error(error);
 
         res.status(500).json({
             status: "error",
@@ -206,7 +203,7 @@ router.put("/:uid", async (req, res) => {
 
 
 // DELETE /api/users/:uid
-router.delete("/:uid", async (req, res) => {
+router.delete("/:uid", authenticated, ownerOrAdmin, async (req, res) => {
     try {
         const { uid } = req.params;
 
@@ -225,7 +222,6 @@ router.delete("/:uid", async (req, res) => {
         });
 
     } catch (error) {
-        console.error(error);
 
         res.status(500).json({
             status: "error",

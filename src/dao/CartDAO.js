@@ -26,7 +26,7 @@ class CartDAO {
             id,
             { products },
             {
-                new: true,
+                returnDocument: "after",
                 runValidators: true
             }
         );

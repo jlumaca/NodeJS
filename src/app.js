@@ -1,55 +1,23 @@
-import express from "express";
-import { engine } from "express-handlebars";
-import { Server } from "socket.io";
-
 import dotenv from "dotenv";
-dotenv.config();
-
-import cookieParser from "cookie-parser";
-import passport from "passport";
-
+import { Server } from "socket.io";
 import { connectDB } from "./config/database.js";
 
-import passportConfig from "./config/passport.config.js";
+dotenv.config({ quiet: true });
+if (!process.env.JWT_SECRET || !process.env.MONGO_URL) {
+    console.error("Falta MONGO_URL o JWT_SECRET. Revisá .env o usá npm run demo.");
+    process.exit(1);
+}
 
-import productsRouter from "./routes/products.router.js";
-import cartsRouter from "./routes/carts.router.js";
-import viewsRouter from "./routes/views.router.js";
-import usersRouter from "./routes/users.router.js";
-import sessionsRouter from "./routes/sessions.router.js";
-
-const app = express();
-
-passportConfig();
-
-const PORT = process.env.PORT || 8080;
-
-connectDB();
-
-
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-app.use(cookieParser());
-app.use(passport.initialize());
-
-// app.use(express.static("./src/public"));
-
-app.engine("handlebars", engine());
-app.set("view engine", "handlebars");
-app.set("views", "./src/views");
-
-app.use("/", viewsRouter);
-app.use("/api/products", productsRouter);
-app.use("/api/carts", cartsRouter);
-app.use("/api/users", usersRouter);
-app.use("/api/sessions", sessionsRouter);
-
-const httpServer = app.listen(PORT, () => {
-    console.log(`Servidor escuchando en http://localhost:${PORT}`);
+// Los módulos de correo y autenticación leen el entorno al inicializarse.
+const { createApp } = await import("./server.js");
+try {
+    await connectDB();
+} catch {
+    console.error("No se pudo conectar a MongoDB. Revisá MONGO_URL y el acceso al servidor.");
+    process.exit(1);
+}
+const app = createApp();
+const httpServer = app.listen(process.env.PORT || 8080, () => {
+    console.info(`Catálogo en http://localhost:${httpServer.address().port}/products`);
 });
-
 export const io = new Server(httpServer);
-
-io.on("connection", (socket) => {
-    console.log("Cliente conectado");
-});

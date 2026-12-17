@@ -1,12 +1,15 @@
 {
   "name": "nodejs",
   "version": "1.0.0",
-  "description": "",
+  "description": "Catálogo paginado y carritos con Express, MongoDB y Handlebars",
   "main": "src/app.js",
   "type": "module",
   "scripts": {
     "start": "node src/app.js",
-    "dev": "node --watch src/app.js"
+    "dev": "node --watch src/app.js",
+    "test": "node --test --test-concurrency=1 \"test/*.test.js\"",
+    "demo": "node scripts/demo.js",
+    "setup:local": "node scripts/setup-local.js"
   },
   "repository": {
     "type": "git",
@@ -33,5 +36,12 @@
     "passport-jwt": "^4.0.1",
     "passport-local": "^1.0.0",
     "socket.io": "^4.8.3"
+  },
+  "devDependencies": {
+    "mongodb-memory-server-core": "^10.4.3",
+    "supertest": "^7.3.2"
+  },
+  "engines": {
+    "node": ">=22.22.2"
   }
 }

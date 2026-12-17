@@ -1,57 +1,41 @@
-<h1>Mi Carrito</h1>
-
-<hr>
-
-{{#if cart.products.length}}
-
+<div class="heading">
+    <h1>Mi carrito</h1>
+    {{#if cart.products.length}}<button id="clearCart" class="secondary" type="button">Vaciar carrito</button>{{/if}}
+</div>
+<section id="cart" data-cart="{{cart._id}}" aria-label="Productos del carrito">
     {{#each cart.products}}
-        <button id="clearCart">
-        Vaciar carrito
-    </button>
-
-        <div style="border:1px solid #ccc; padding:15px; margin-bottom:15px;">
-
-            <h2>{{this.product.title}}</h2>
-
-            <p><strong>Descripción:</strong> {{this.product.description}}</p>
-
-            <p><strong>Precio:</strong> ${{this.product.price}}</p>
-
-            <p><strong>Categoría:</strong> {{this.product.category}}</p>
-
-            <p><strong>Cantidad:</strong> {{this.quantity}}</p>
-
-            <button
-                class="deleteProduct"
-                data-product="{{this.product._id}}">
-                Eliminar
-            </button>
-
+        <article class="cart-row" data-product="{{productId}}">
+            <div>
+                {{#if product}}
+                    <span class="category">{{product.category}}</span>
+                    <h2><a href="/products/{{productId}}">{{product.title}}</a></h2>
+                    <p>${{money product.price}} por unidad</p>
+                {{else}}
+                    <h2>Producto retirado del catálogo</h2>
+                {{/if}}
+            </div>
+            {{#if product}}
+                <form class="quantity">
+                    <label>Cantidad
+                        <input type="number" min="1" required step="1" name="quantity" value="{{quantity}}">
+                    </label>
+                    <button class="secondary" type="submit">Actualizar</button>
+                </form>
+                <strong>${{money subtotal}}</strong>
+            {{/if}}
+            <button type="button" class="deleteProduct" data-product="{{productId}}">Quitar</button>
+        </article>
+    {{else}}
+        <div class="empty">
+            <h2>El carrito está vacío.</h2>
+            <a href="/products">Ver productos</a>
         </div>
-
-        <div style="border:1px solid #ccc; padding:15px; margin-bottom:15px;">
-
-            <h2>{{this.product.title}}</h2>
-
-            <p><strong>Descripción:</strong> {{this.product.description}}</p>
-
-            <p><strong>Precio:</strong> ${{this.product.price}}</p>
-
-            <p><strong>Categoría:</strong> {{this.product.category}}</p>
-
-            <p><strong>Cantidad:</strong> {{this.quantity}}</p>
-
-        </div>
-
     {{/each}}
-
-{{else}}
-
-    <h3>El carrito está vacío.</h3>
-
+</section>
+{{#if cart.products.length}}
+    <div class="actions summary">
+        <a href="/products">← Seguir comprando</a>
+        <p class="price">Total ${{money total}}</p>
+    </div>
 {{/if}}
-
-<hr>
-
-<a href="/products">← Volver a productos</a>
-<script src="/js/cart.js"></script>
+<script type="module" src="/js/cart.js"></script>

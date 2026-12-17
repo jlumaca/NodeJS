@@ -2,124 +2,25 @@ import { Router } from "express";
 import passport from "passport";
 
 import ProductRepository from "../repositories/ProductRepository.js";
+import { getCatalog } from "../services/catalog.service.js";
 import { authorize } from "../middlewares/authorization.middleware.js";
 
 const router = Router();
 
 const productRepository = new ProductRepository();
 
-/*
-GET /api/products
-
-Query Params:
-
-?page=1
-?limit=10
-?sort=asc
-?query=Tecnologia
-
-*/
-
 router.get("/", async (req, res) => {
-
     try {
-
-        let {
-            limit = 10,
-            page = 1,
-            sort,
-            query
-        } = req.query;
-
-        const filter = {};
-
-        if (query) {
-
-            if (query === "true" || query === "false") {
-
-                filter.status = query === "true";
-
-            } else {
-
-                filter.category = query;
-
-            }
-
-        }
-
-        const options = {
-
-            page,
-
-            limit,
-
-            lean: true
-
-        };
-
-        if (sort === "asc") {
-
-            options.sort = {
-                price: 1
-            };
-
-        }
-
-        if (sort === "desc") {
-
-            options.sort = {
-                price: -1
-            };
-
-        }
-
-        const result = await productRepository.getProducts(
-            filter,
-            options
-        );
-
-        res.json({
-
-            status: "success",
-
-            payload: result.docs,
-
-            totalPages: result.totalPages,
-
-            prevPage: result.prevPage,
-
-            nextPage: result.nextPage,
-
-            page: result.page,
-
-            hasPrevPage: result.hasPrevPage,
-
-            hasNextPage: result.hasNextPage,
-
-            prevLink: result.hasPrevPage
-                ? `/api/products?page=${result.prevPage}`
-                : null,
-
-            nextLink: result.hasNextPage
-                ? `/api/products?page=${result.nextPage}`
-                : null
-
-        });
-
+        const { pagination } = await getCatalog(req.query, "/api/products");
+        res.json(pagination);
     } catch (error) {
-
-        res.status(500).json({
-
+        const invalidQuery = error.status === 400;
+        res.status(invalidQuery ? 400 : 500).json({
             status: "error",
-
-            error: error.message
-
+            error: invalidQuery ? error.message : "No se pudieron obtener los productos"
         });
-
     }
-
 });
-
 
 router.get("/:pid", async (req, res) => {
 

@@ -23,7 +23,7 @@ class UserDAO {
             id,
             userData,
             {
-                new: true,
+                returnDocument: "after",
                 runValidators: true
             }
         );

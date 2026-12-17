@@ -1,0 +1,5 @@
+{{#unless @root.isAdmin}}
+    <button type="button" class="add-product" data-id="{{_id}}" {{#unless status}}disabled{{/unless}}>
+        {{#if status}}Agregar al carrito{{else}}No disponible{{/if}}
+    </button>
+{{/unless}}

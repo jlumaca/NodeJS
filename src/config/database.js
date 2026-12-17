@@ -1,16 +1,6 @@
 import mongoose from "mongoose";
-import dotenv from "dotenv";
 
-dotenv.config();
-
-export const connectDB = async () => {
-    try {
-        await mongoose.connect(process.env.MONGO_URL);
-
-        console.log("✅ Conectado a MongoDB Atlas");
-    } catch (error) {
-        console.error("❌ Error al conectar con MongoDB");
-        console.error(error.message);
-        process.exit(1);
-    }
-};
+export async function connectDB() {
+    if (!process.env.MONGO_URL) throw new Error("Falta MONGO_URL");
+    await mongoose.connect(process.env.MONGO_URL, { serverSelectionTimeoutMS: 10000 });
+}

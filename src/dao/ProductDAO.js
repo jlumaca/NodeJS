@@ -19,7 +19,7 @@ class ProductDAO {
             id,
             productData,
             {
-                new: true,
+                returnDocument: "after",
                 runValidators: true
             }
         );

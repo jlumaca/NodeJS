@@ -1,29 +1,50 @@
-<h1>Listado de Productos</h1>
-
-<button id="viewCart">
-    🛒 Ver carrito
-</button>
-
-<hr>
-<hr>
-
-{{#each products}}
-
-<div style="border:1px solid gray;padding:15px;margin-bottom:15px;">
-
-    <h2>{{this.title}}</h2>
-
-    <p><strong>Precio:</strong> ${{this.price}}</p>
-
-    <p><strong>Categoría:</strong> {{this.category}}</p>
-
-    <p><strong>Stock:</strong> {{this.stock}}</p>
-
-    <a href="/products/{{this._id}}">
-        Ver detalles
-    </a>
-
+<div class="heading">
+    <h1>Productos</h1>
+    {{> pagination}}
 </div>
-
-{{/each}}
-<script src="/js/cartButton.js"></script>
+<form class="filters" action="/products" method="get">
+    <label>Categoría o disponibilidad
+        <input name="query" list="states" placeholder="Todas las categorías" value="{{filters.query}}">
+        <datalist id="states">
+            <option value="true">Disponibles</option>
+            <option value="false">No disponibles</option>
+            {{#each categories}}<option value="{{this}}"></option>{{/each}}
+        </datalist>
+    </label>
+    <label>Orden por precio
+        <select name="sort">
+            <option value="">Sin ordenar</option>
+            <option value="asc" {{#if ascending}}selected{{/if}}>Menor a mayor</option>
+            <option value="desc" {{#if descending}}selected{{/if}}>Mayor a menor</option>
+        </select>
+    </label>
+    <label>Por página
+        <input type="number" name="limit" min="1" step="1" required value="{{filters.limit}}">
+    </label>
+    <button type="submit">Aplicar</button>
+    <a href="/products">Limpiar</a>
+</form>
+<section class="grid" aria-label="Listado de productos">
+    {{#each products}}
+        <article>
+            <div class="meta">
+                <span class="category">{{category}}</span>
+                <span>{{#if status}}Stock {{stock}}{{else}}No disponible{{/if}}</span>
+            </div>
+            <h2><a href="/products/{{_id}}">{{title}}</a></h2>
+            <p class="price">${{money price}}</p>
+            <div class="actions">
+                <a href="/products/{{_id}}">Ver detalles</a>
+                {{> addButton}}
+            </div>
+        </article>
+    {{else}}
+        <div class="empty">
+            <h2>Sin resultados</h2>
+            <p>Probá con otra categoría o volvé a la primera página.</p>
+            <a href="/products">Ver todos los productos</a>
+        </div>
+    {{/each}}
+</section>
+{{#if products.length}}{{> pagination}}{{/if}}
+<script src="/js/product.js" type="module"></script>

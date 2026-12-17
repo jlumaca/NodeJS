@@ -1,62 +1,30 @@
-const buttons = document.querySelectorAll(".deleteProduct");
+import { cartRequest, notify } from "./cartButton.js";
 
-const cartId = window.location.pathname.split("/")[2];
+const cartId = document.getElementById("cart").dataset.cart;
+const buttons = document.querySelectorAll("button");
 
-const clearButton = document.getElementById("clearCart");
-
-if (clearButton) {
-
-    clearButton.addEventListener("click", async () => {
-
-        if (!confirm("¿Deseas vaciar el carrito?")) {
-            return;
-        }
-
-        const response = await fetch(
-            `/api/carts/${cartId}`,
-            {
-                method: "DELETE"
-            }
-        );
-
-        if (response.ok) {
-            location.reload();
-        } else {
-            alert("No se pudo vaciar el carrito.");
-        }
-
-    });
-
+async function updateCart(method, productId, body) {
+    buttons.forEach(button => { button.disabled = true; });
+    try {
+        const path = productId ? `/${cartId}/products/${productId}` : `/${cartId}`;
+        await cartRequest(path, method, body);
+        window.location.reload();
+    } catch (error) {
+        notify(error.message, true);
+        buttons.forEach(button => { button.disabled = false; });
+    }
 }
 
-buttons.forEach(button => {
-
-    button.addEventListener("click", async () => {
-
-        const productId = button.dataset.product;
-
-        const response = await fetch(
-
-            `/api/carts/${cartId}/products/${productId}`,
-
-            {
-
-                method: "DELETE"
-
-            }
-
-        );
-
-        if (response.ok) {
-
-            location.reload();
-
-        } else {
-
-            alert("No se pudo eliminar el producto.");
-
-        }
-
+document.getElementById("clearCart")?.addEventListener("click", () => {
+    if (window.confirm("¿Vaciar todo el carrito?")) updateCart("DELETE");
+});
+document.querySelectorAll(".deleteProduct").forEach(button => {
+    button.addEventListener("click", () => updateCart("DELETE", button.dataset.product));
+});
+document.querySelectorAll(".quantity").forEach(form => {
+    form.addEventListener("submit", event => {
+        event.preventDefault();
+        const product = form.closest("[data-product]").dataset.product;
+        updateCart("PUT", product, { quantity: form.elements.quantity.valueAsNumber });
     });
-
 });

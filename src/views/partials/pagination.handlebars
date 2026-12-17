@@ -1,0 +1,7 @@
+<nav class="pager" aria-label="Páginas del catálogo">
+    {{#if hasPrevPage}}<a rel="prev" href="{{prevLink}}">← Anterior</a>
+    {{else}}<span aria-disabled="true">← Anterior</span>{{/if}}
+    <span aria-current="page">Página {{page}} de {{totalPages}}</span>
+    {{#if hasNextPage}}<a rel="next" href="{{nextLink}}">Siguiente →</a>
+    {{else}}<span aria-disabled="true">Siguiente →</span>{{/if}}
+</nav>

@@ -36,7 +36,6 @@ router.post(
 
         } catch (error) {
 
-            console.error(error);
 
             res.status(500).json({
                 status: "error",
@@ -127,7 +126,6 @@ router.post(
 
         } catch (error) {
 
-            console.error(error);
 
             res.status(500).json({
                 status: "error",
@@ -153,7 +151,6 @@ router.get(
 
         } catch (error) {
 
-            console.error(error);
 
             res.status(500).json({
                 status: "error",
@@ -172,7 +169,7 @@ router.get(
         res.json({
             status: "success",
             message: "Tenés permisos de administrador",
-            user: req.user
+            user: new UserDTO(req.user)
         });
 
     }
